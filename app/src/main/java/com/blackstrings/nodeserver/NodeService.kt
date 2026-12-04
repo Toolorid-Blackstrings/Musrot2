@@ -149,12 +149,16 @@ def start_bridge(port=8999, ffmpeg_path=""):
                     val nodeDir = File(filesDir, "nodejs-project")
                     val wwwDir = File(filesDir, "www")
 
-                    // Copy bundled assets only on first install (preserves OTA updates)
-                    if (!File(nodeDir, "ult.js").exists()) {
+                    // Refresh bundled assets whenever a new APK is installed (preserves OTA updates in between)
+                    val prefs = getSharedPreferences("ota_prefs", MODE_PRIVATE)
+                    val apkTime = packageManager.getPackageInfo(packageName, 0).lastUpdateTime
+                    if (prefs.getLong("apk_time", 0L) != apkTime ||
+                        !File(nodeDir, "ult.js").exists() ||
+                        !File(wwwDir, "index.html").exists()
+                    ) {
                         copyAssetFolder("nodejs-project", nodeDir)
-                    }
-                    if (!File(wwwDir, "index.html").exists()) {
                         copyAssetFolder("www", wwwDir)
+                        prefs.edit().putLong("apk_time", apkTime).apply()
                     }
 
                     // Silent background OTA check for next launch
