@@ -1,14 +1,16 @@
 package com.blackstrings.nodeserver
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.widget.ScrollView
-import android.widget.TextView
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -17,30 +19,9 @@ import java.net.URL
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var statusText: TextView
-    private val handler = Handler(Looper.getMainLooper())
-    private var nodeHealth = "Checking..."
-    private var ytdlpHealth = "Checking..."
+    private lateinit var webView: WebView
 
-    private val refreshRunnable = object : Runnable {
-        override fun run() {
-            Thread {
-                nodeHealth = fetch("http://127.0.0.1:8000/health")
-                ytdlpHealth = fetch("http://127.0.0.1:8999/health")
-                runOnUiThread {
-                    statusText.text = buildString {
-                        append("=== LIVE HEALTH ===\n")
-                        append("Node (:8000): $nodeHealth\n\n")
-                        append("yt-dlp (:8999): $ytdlpHealth\n\n")
-                        append("=== SERVICE LOG ===\n")
-                        append(NodeService.statusLog)
-                    }
-                }
-            }.start()
-            handler.postDelayed(this, 2000)
-        }
-    }
-
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -58,33 +39,48 @@ class MainActivity : AppCompatActivity() {
 
         startForegroundService(Intent(this, NodeService::class.java))
 
-        statusText = TextView(this).apply {
-            textSize = 13f
-            setPadding(40, 60, 40, 40)
+        webView = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.databaseEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            settings.allowFileAccess = true
+            webViewClient = WebViewClient()
+            webChromeClient = WebChromeClient()
         }
+        setContentView(webView)
 
-        val scroll = ScrollView(this).apply { addView(statusText) }
-        setContentView(scroll)
-
-        handler.post(refreshRunnable)
-    }
-
-    private fun fetch(urlStr: String): String {
-        return try {
-            val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 1000
-                readTimeout = 1000
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (webView.canGoBack()) {
+                    webView.goBack()
+                } else {
+                    moveTaskToBack(true) // Minimize without killing music
+                }
             }
-            val code = conn.responseCode
-            val body = conn.inputStream.bufferedReader().readText()
-            "HTTP $code: $body"
-        } catch (e: Exception) {
-            "ERR: ${e.message}"
-        }
+        })
+
+        waitForServerAndLoad()
     }
 
-    override fun onDestroy() {
-        handler.removeCallbacks(refreshRunnable)
-        super.onDestroy()
+    private fun waitForServerAndLoad() {
+        Thread {
+            repeat(40) {
+                try {
+                    val conn = (URL("http://127.0.0.1:8000/health").openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 500
+                        readTimeout = 500
+                    }
+                    if (conn.responseCode == 200) {
+                        runOnUiThread {
+                            webView.loadUrl("http://127.0.0.1:8000/app/index.html")
+                        }
+                        return@Thread
+                    }
+                } catch (_: Throwable) {}
+                Thread.sleep(250)
+            }
+        }.start()
     }
 }
