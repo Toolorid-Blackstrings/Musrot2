@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "files": {
+    "www/index.html": "https://raw.githubusercontent.com//Musrot2/main/ota/www/index.html",
+    "nodejs-project/ult.js": "https://raw.githubusercontent.com//Musrot2/main/ota/ult.js"
+  }
+}
