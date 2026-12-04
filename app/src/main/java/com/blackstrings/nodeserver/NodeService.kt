@@ -17,11 +17,14 @@ import java.io.FileOutputStream
 class NodeService : Service() {
 
     companion object {
-        init {
-            System.loadLibrary("native-lib")
-            System.loadLibrary("node")
-        }
+        @Volatile
+        var statusLog: String = "Service not started yet"
         private var isRunning = false
+        private var libsLoaded = false
+
+        fun log(msg: String) {
+            statusLog = "$statusLog\n• $msg"
+        }
     }
 
     private external fun setEnvVar(key: String, value: String)
@@ -32,32 +35,50 @@ class NodeService : Service() {
 
         if (!isRunning) {
             isRunning = true
+            statusLog = "Starting NodeService..."
+
             Thread {
-                val nativeDir = applicationInfo.nativeLibraryDir
-                val ffmpegPath = "$nativeDir/libffmpeg_bin.so"
-                val ffprobePath = "$nativeDir/libffprobe_bin.so"
-                val nodeDir = File(filesDir, "nodejs-project")
+                try {
+                    if (!libsLoaded) {
+                        log("Loading native-lib & libnode.so...")
+                        System.loadLibrary("native-lib")
+                        System.loadLibrary("node")
+                        libsLoaded = true
+                        log("Native libs loaded OK")
+                    }
 
-                if (!nodeDir.exists()) {
+                    val nativeDir = applicationInfo.nativeLibraryDir
+                    val ffmpegPath = "$nativeDir/libffmpeg_bin.so"
+                    val ffprobePath = "$nativeDir/libffprobe_bin.so"
+                    log("FFmpeg exists: ${File(ffmpegPath).exists()}")
+
+                    val nodeDir = File(filesDir, "nodejs-project")
                     copyAssetFolder("nodejs-project", nodeDir)
+                    val scriptFile = File(nodeDir, "ult.js")
+                    log("ult.js exists: ${scriptFile.exists()}")
+
+                    log("Starting Python + yt-dlp bridge...")
+                    if (!Python.isStarted()) {
+                        Python.start(AndroidPlatform(this))
+                    }
+                    Python.getInstance()
+                        .getModule("ytdlp_bridge")
+                        .callAttr("start_bridge", 8999, ffmpegPath)
+                    log("Python bridge started on :8999")
+
+                    setEnvVar("FFMPEG_PATH", ffmpegPath)
+                    setEnvVar("FFPROBE_PATH", ffprobePath)
+                    setEnvVar("YTDLP_BRIDGE", "http://127.0.0.1:8999")
+                    setEnvVar("DATA_DIR", filesDir.absolutePath)
+
+                    log("Starting Node.js (ult.js)...")
+                    val exitCode = startNodeWithArguments(arrayOf("node", scriptFile.absolutePath))
+                    log("Node exited with code: $exitCode")
+                } catch (t: Throwable) {
+                    log("ERROR: ${t.javaClass.simpleName}: ${t.message}")
+                } finally {
+                    isRunning = false
                 }
-
-                // Start Python yt-dlp bridge on 127.0.0.1:8999
-                if (!Python.isStarted()) {
-                    Python.start(AndroidPlatform(this))
-                }
-                Python.getInstance()
-                    .getModule("ytdlp_bridge")
-                    .callAttr("start_bridge", 8999, ffmpegPath)
-
-                // Expose paths to ult.js via process.env
-                setEnvVar("FFMPEG_PATH", ffmpegPath)
-                setEnvVar("FFPROBE_PATH", ffprobePath)
-                setEnvVar("YTDLP_BRIDGE", "http://127.0.0.1:8999")
-                setEnvVar("DATA_DIR", filesDir.absolutePath)
-
-                val scriptPath = File(nodeDir, "ult.js").absolutePath
-                startNodeWithArguments(arrayOf("node", scriptPath))
             }.start()
         }
 
