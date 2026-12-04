@@ -10,7 +10,7 @@ object OtaUpdater {
 
     // Point this to your GitHub raw version.json
     private const val VERSION_URL =
-        "https://raw.githubusercontent.com/YOUR_USERNAME/Musrot2/main/ota/version.json"
+        "https://github.com/Toolorid-Blackstrings/Musrot2/blob/main/ota%2Fversion.json"
 
     private const val PREFS_NAME = "ota_prefs"
     private const val KEY_VERSION = "installed_version"
