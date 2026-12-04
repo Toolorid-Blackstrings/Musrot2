@@ -3,28 +3,27 @@ package com.blackstrings.nodeserver
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
 import java.io.File
 import java.io.FileOutputStream
+import kotlin.system.exitProcess
 
 class NodeService : Service() {
 
     companion object {
         @Volatile
-        var statusLog: String = "Service not started yet"
-        private var isRunning = false
+        var isRunning = false
         private var libsLoaded = false
-
-        fun log(msg: String) {
-            statusLog = "$statusLog\n• $msg"
-        }
 
         private const val YTDLP_BRIDGE_PY = """
 import json
@@ -123,90 +122,131 @@ def start_bridge(port=8999, ffmpeg_path=""):
 """
     }
 
+    private var wakeLock: PowerManager.WakeLock? = null
+
     private external fun setEnvVar(key: String, value: String)
     private external fun startNodeWithArguments(arguments: Array<String>): Int
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForegroundCompat()
+        acquireWakeLock()
 
         if (!isRunning) {
             isRunning = true
-            statusLog = "Starting NodeService..."
 
             Thread {
                 try {
                     if (!libsLoaded) {
-                        log("Loading native-lib & libnode.so...")
                         System.loadLibrary("native-lib")
                         System.loadLibrary("node")
                         libsLoaded = true
-                        log("Native libs loaded OK")
                     }
 
                     val nativeDir = applicationInfo.nativeLibraryDir
                     val ffmpegPath = "$nativeDir/libffmpeg_bin.so"
                     val ffprobePath = "$nativeDir/libffprobe_bin.so"
-                    log("FFmpeg exists: ${File(ffmpegPath).exists()}")
 
                     val nodeDir = File(filesDir, "nodejs-project")
-                    copyAssetFolder("nodejs-project", nodeDir)
-                    val scriptFile = File(nodeDir, "ult.js")
-                    log("ult.js exists: ${scriptFile.exists()}")
+                    val wwwDir = File(filesDir, "www")
+
+                    // Copy bundled assets only on first install (preserves OTA updates)
+                    if (!File(nodeDir, "ult.js").exists()) {
+                        copyAssetFolder("nodejs-project", nodeDir)
+                    }
+                    if (!File(wwwDir, "index.html").exists()) {
+                        copyAssetFolder("www", wwwDir)
+                    }
+
+                    // Silent background OTA check for next launch
+                    OtaUpdater.checkAndStageInBackground(applicationContext)
 
                     try {
-                        log("Starting Python + yt-dlp bridge...")
                         if (!Python.isStarted()) {
                             Python.start(AndroidPlatform(this))
                         }
                         File(filesDir, "ytdlp_bridge.py").writeText(YTDLP_BRIDGE_PY)
                         val py = Python.getInstance()
-                        val sys = py.getModule("sys")
-                        sys["path"]?.callAttr("insert", 0, filesDir.absolutePath)
+                        py.getModule("sys")["path"]?.callAttr("insert", 0, filesDir.absolutePath)
                         py.getModule("ytdlp_bridge").callAttr("start_bridge", 8999, ffmpegPath)
-                        log("Python bridge started on :8999")
-                    } catch (pyErr: Throwable) {
-                        log("Python bridge error: ${pyErr.message}")
-                    }
+                    } catch (_: Throwable) {}
 
                     setEnvVar("FFMPEG_PATH", ffmpegPath)
                     setEnvVar("FFPROBE_PATH", ffprobePath)
                     setEnvVar("YTDLP_BRIDGE", "http://127.0.0.1:8999")
                     setEnvVar("DATA_DIR", filesDir.absolutePath)
+                    setEnvVar("WWW_DIR", wwwDir.absolutePath)
 
-                    log("Starting Node.js (ult.js)...")
-                    val exitCode = startNodeWithArguments(arrayOf("node", scriptFile.absolutePath))
-                    log("Node exited with code: $exitCode")
-                } catch (t: Throwable) {
-                    log("ERROR: ${t.javaClass.simpleName}: ${t.message}")
+                    val scriptFile = File(nodeDir, "ult.js")
+                    startNodeWithArguments(arrayOf("node", scriptFile.absolutePath))
+                } catch (_: Throwable) {
                 } finally {
                     isRunning = false
                 }
             }.start()
         }
 
-        return START_STICKY
+        return START_NOT_STICKY
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        releaseWakeLock()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+        exitProcess(0)
+    }
+
+    override fun onDestroy() {
+        releaseWakeLock()
+        super.onDestroy()
+    }
+
+    private fun acquireWakeLock() {
+        if (wakeLock == null) {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Musrot::AudioWakeLock").apply {
+                acquire()
+            }
+        }
+    }
+
+    private fun releaseWakeLock() {
+        wakeLock?.let { if (it.isHeld) it.release() }
+        wakeLock = null
     }
 
     private fun startForegroundCompat() {
-        val channelId = "node_server_channel"
+        val channelId = "musrot_playback_channel"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
-                "Node Server",
+                "Musrot Background Service",
                 NotificationManager.IMPORTANCE_LOW
             )
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
 
+        val openAppIntent = PendingIntent.getActivity(
+            this, 0,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notification: Notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Ult Server Running")
-            .setContentText("ult.js is active in the background")
-            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setContentTitle("Musrot")
+            .setContentText("Music & server running")
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentIntent(openAppIntent)
             .setOngoing(true)
             .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            startForeground(
+                1,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK or
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            )
         } else {
             startForeground(1, notification)
         }
