@@ -16,54 +16,72 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, {"ok": True, "ffmpeg": FFMPEG_PATH})
             return
 
-        if parsed.path == "/info":
-            url = params.get("url", [""])[0]
-            if not url:
-                self._send(400, {"error": "Missing url"})
+        if parsed.path == "/flat":
+            q = params.get("q", [""])[0]
+            if not q:
+                self._send(400, {"ok": False, "error": "Missing q"})
                 return
             try:
-                opts = {"quiet": True, "no_warnings": True, "skip_download": True}
-                if FFMPEG_PATH:
-                    opts["ffmpeg_location"] = os.path.dirname(FFMPEG_PATH)
-                with yt_dlp.YoutubeDL(opts) as ydl:
-                    info = ydl.extract_info(url, download=False)
-                self._send(200, {
-                    "id": info.get("id"),
-                    "title": info.get("title"),
-                    "url": info.get("url"),
-                    "duration": info.get("duration"),
-                    "thumbnail": info.get("thumbnail"),
-                })
-            except Exception as e:
-                self._send(500, {"error": str(e)})
-            return
-
-        if parsed.path == "/download":
-            url = params.get("url", [""])[0]
-            out_dir = params.get("dir", ["/tmp"])[0]
-            fmt = params.get("format", ["bestaudio/best"])[0]
-            if not url:
-                self._send(400, {"error": "Missing url"})
-                return
-            try:
-                os.makedirs(out_dir, exist_ok=True)
                 opts = {
                     "quiet": True,
                     "no_warnings": True,
-                    "format": fmt,
-                    "outtmpl": os.path.join(out_dir, "%(id)s.%(ext)s"),
+                    "extract_flat": True,
+                    "skip_download": True,
                 }
-                if FFMPEG_PATH:
-                    opts["ffmpeg_location"] = FFMPEG_PATH
                 with yt_dlp.YoutubeDL(opts) as ydl:
-                    info = ydl.extract_info(url, download=True)
-                    filepath = ydl.prepare_filename(info)
-                self._send(200, {"ok": True, "file": filepath, "title": info.get("title")})
+                    info = ydl.extract_info(q, download=False)
+                entries = info.get("entries") if isinstance(info, dict) and "entries" in info else [info]
+                self._send(200, {"ok": True, "entries": entries or []})
             except Exception as e:
-                self._send(500, {"error": str(e)})
+                self._send(500, {"ok": False, "error": str(e)})
             return
 
-        self._send(404, {"error": "Not found"})
+        if parsed.path == "/audio":
+            vid = params.get("id", [""])[0]
+            if not vid:
+                self._send(400, {"ok": False, "error": "Missing id"})
+                return
+            try:
+                opts = {
+                    "quiet": True,
+                    "no_warnings": True,
+                    "format": "251/140/bestaudio/best",
+                }
+                with yt_dlp.YoutubeDL(opts) as ydl:
+                    info = ydl.extract_info(f"https://www.youtube.com/watch?v={vid}", download=False)
+                self._send(200, {"ok": True, "audioUrl": info.get("url", "")})
+            except Exception as e:
+                self._send(500, {"ok": False, "error": str(e)})
+            return
+
+        if parsed.path == "/mp3":
+            vid = params.get("id", [""])[0]
+            out_base = params.get("out", [""])[0]
+            if not vid or not out_base:
+                self._send(400, {"ok": False, "error": "Missing id or out"})
+                return
+            try:
+                os.makedirs(os.path.dirname(out_base), exist_ok=True)
+                opts = {
+                    "quiet": True,
+                    "no_warnings": True,
+                    "format": "bestaudio/best",
+                    "outtmpl": out_base,
+                    "ffmpeg_location": FFMPEG_PATH,
+                    "postprocessors": [{
+                        "key": "FFmpegExtractAudio",
+                        "preferredcodec": "mp3",
+                        "preferredquality": "192",
+                    }],
+                }
+                with yt_dlp.YoutubeDL(opts) as ydl:
+                    ydl.download([f"https://www.youtube.com/watch?v={vid}"])
+                self._send(200, {"ok": True, "file": out_base + ".mp3"})
+            except Exception as e:
+                self._send(500, {"ok": False, "error": str(e)})
+            return
+
+        self._send(404, {"ok": False, "error": "Not found"})
 
     def _send(self, code, data):
         body = json.dumps(data).encode("utf-8")
