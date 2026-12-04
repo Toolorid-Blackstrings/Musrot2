@@ -1,7 +1,7 @@
 {
   "version": 2,
   "files": {
-    "www/index.html": "https://raw.githubusercontent.com//Musrot2/main/ota/www/index.html",
-    "nodejs-project/ult.js": "https://raw.githubusercontent.com//Musrot2/main/ota/ult.js"
+"https://github.com/Toolorid-Blackstrings/Musrot2/blob/main/app%2Fsrc%2Fmain%2Fassets%2Fnodejs-project%2Fult.js ",
+    "nodejs-project/ult.js": "https://github.com/Toolorid-Blackstrings/Musrot2/blob/main/app%2Fsrc%2Fmain%2Fassets%2Fnodejs-project%2Fult.js"
   }
 }
