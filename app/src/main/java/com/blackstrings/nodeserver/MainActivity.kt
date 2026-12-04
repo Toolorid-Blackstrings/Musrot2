@@ -5,14 +5,41 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.view.Gravity
-import android.widget.LinearLayout
+import android.os.Handler
+import android.os.Looper
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : AppCompatActivity() {
+
+    private lateinit var statusText: TextView
+    private val handler = Handler(Looper.getMainLooper())
+    private var nodeHealth = "Checking..."
+    private var ytdlpHealth = "Checking..."
+
+    private val refreshRunnable = object : Runnable {
+        override fun run() {
+            Thread {
+                nodeHealth = fetch("http://127.0.0.1:3000/health")
+                ytdlpHealth = fetch("http://127.0.0.1:8999/health")
+                runOnUiThread {
+                    statusText.text = buildString {
+                        append("=== LIVE HEALTH ===\n")
+                        append("Node (:3000): $nodeHealth\n\n")
+                        append("yt-dlp (:8999): $ytdlpHealth\n\n")
+                        append("=== SERVICE LOG ===\n")
+                        append(NodeService.statusLog)
+                    }
+                }
+            }.start()
+            handler.postDelayed(this, 2000)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,26 +58,33 @@ class MainActivity : AppCompatActivity() {
 
         startForegroundService(Intent(this, NodeService::class.java))
 
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(48, 48, 48, 48)
+        statusText = TextView(this).apply {
+            textSize = 13f
+            setPadding(40, 60, 40, 40)
         }
 
-        val statusText = TextView(this).apply {
-            text = "ult.js server is running in background\n\nFFmpeg + yt-dlp bridge ready on 127.0.0.1:8999"
-            textSize = 16f
-            gravity = Gravity.CENTER
-        }
+        val scroll = ScrollView(this).apply { addView(statusText) }
+        setContentView(scroll)
 
-        layout.addView(statusText)
-        setContentView(layout)
+        handler.post(refreshRunnable)
+    }
+
+    private fun fetch(urlStr: String): String {
+        return try {
+            val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 1000
+                readTimeout = 1000
+            }
+            val code = conn.responseCode
+            val body = conn.inputStream.bufferedReader().readText()
+            "HTTP $code: $body"
+        } catch (e: Exception) {
+            "ERR: ${e.message}"
+        }
     }
 
     override fun onDestroy() {
-        if (isFinishing) {
-            stopService(Intent(this, NodeService::class.java))
-        }
+        handler.removeCallbacks(refreshRunnable)
         super.onDestroy()
     }
 }
