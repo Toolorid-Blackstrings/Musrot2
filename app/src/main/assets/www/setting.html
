@@ -1,0 +1,573 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BlackStrings — Settings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-outer: #F1F5F9;
+    --bg-app: #FFFFFF;
+    --bg-mist: #F8FAFC;
+    --bg-stone: #EEF2F6;
+    --border-light: #E2E8F0;
+    --border-medium: #CBD5E1;
+
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --text-muted: #94A3B8;
+
+    --sky-accent: #5B8FB9;
+    --sky-dark: #437299;
+    --sky-tint: #EBF3FA;
+    --sky-border: #C2D8EC;
+
+    --sage-accent: #4E856B;
+    --sage-tint: #ECF5F0;
+    --sage-border: #C0DDD0;
+
+    --clay-accent: #C48B6A;
+    --clay-tint: #FBF4F0;
+    --clay-border: #EBD3C4;
+
+    --rose-error: #D9534F;
+    --rose-tint: #FDF2F2;
+    --rose-border: #F5C6C5;
+
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+    --shadow-sm: 0 2px 8px -2px rgba(15, 23, 42, 0.05);
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background-color: var(--bg-outer);
+    color: var(--text-primary);
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+    font-size: 13px;
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    transition: transform 0.14s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+  button:active { transform: scale(0.95); }
+
+  /* TOP BAR */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background-color: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-light);
+  }
+  .iconbtn {
+    background-color: var(--bg-mist);
+    color: var(--text-primary);
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-light);
+  }
+  .iconbtn:hover { background-color: var(--bg-stone); border-color: var(--border-medium); }
+  .topbar-title {
+    flex: 1;
+    font-size: 16.5px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+  .version-pill {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--sky-dark);
+    background-color: var(--sky-tint);
+    border: 1px solid var(--sky-border);
+    padding: 5px 10px;
+    border-radius: 999px;
+  }
+
+  /* MAIN CONTAINER */
+  .wrap {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 18px 16px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin: 2px 0 -4px 6px;
+  }
+
+  .card {
+    background-color: var(--bg-app);
+    border: 1px solid var(--border-light);
+    border-radius: 22px;
+    padding: 8px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* INTERACTIVE MENU ROWS */
+  .menu-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .menu-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 11px;
+    border-radius: 15px;
+    text-align: left;
+    border: 1px solid transparent;
+  }
+  .menu-row:hover {
+    background-color: var(--bg-mist);
+    border-color: var(--border-light);
+  }
+  .menu-row:hover .chevron { transform: translateX(2px); color: var(--sky-accent); }
+
+  .row-ico {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-light);
+  }
+  .ico-sky { background-color: var(--sky-tint); border-color: var(--sky-border); color: var(--sky-dark); }
+  .ico-sage { background-color: var(--sage-tint); border-color: var(--sage-border); color: var(--sage-accent); }
+  .ico-clay { background-color: var(--clay-tint); border-color: var(--clay-border); color: var(--clay-accent); }
+  .ico-rose { background-color: var(--rose-tint); border-color: var(--rose-border); color: var(--rose-error); }
+
+  .row-meta { flex: 1; min-width: 0; }
+  .row-meta b {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .row-meta span {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chevron {
+    color: var(--text-muted);
+    transition: transform 0.18s var(--ease-smooth), color 0.18s ease;
+    flex-shrink: 0;
+  }
+
+  /* FULL SCREEN DETAIL PAGE */
+  .detail-page {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    background-color: var(--bg-outer);
+    z-index: 100;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .detail-page.show {
+    display: flex;
+    animation: slideLeft 0.24s var(--ease-smooth);
+  }
+  @keyframes slideLeft {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .detail-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 16px 48px;
+  }
+  .detail-inner {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .detail-hero {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background-color: var(--bg-app);
+    border: 1px solid var(--border-light);
+    border-radius: 22px;
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+  .detail-hero-meta h2 {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+  .detail-hero-meta p {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-top: 3px;
+  }
+
+  .pop-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .pop-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 18px;
+    background-color: var(--bg-app);
+    border: 1px solid var(--border-light);
+    box-shadow: var(--shadow-sm);
+  }
+  .pop-item-ico {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    border-radius: 11px;
+    background-color: var(--bg-mist);
+    border: 1px solid var(--border-light);
+    color: var(--sky-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pop-item-body { flex: 1; min-width: 0; }
+  .pop-item-body b {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .pop-item-body span {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    line-height: 1.55;
+    margin-top: 3px;
+  }
+
+  .status-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background-color: var(--sage-tint);
+    color: var(--sage-accent);
+    border: 1px solid var(--sage-border);
+    flex-shrink: 0;
+  }
+
+  .founder-hero {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, var(--sky-tint) 0%, var(--sage-tint) 100%);
+    border: 1px solid var(--sky-border);
+    margin-bottom: 12px;
+  }
+  .founder-avatar {
+    width: 56px;
+    height: 56px;
+    min-width: 56px;
+    border-radius: 16px;
+    background-color: var(--bg-app);
+    border: 1px solid var(--sky-border);
+    color: var(--sky-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .founder-hero b { display: block; font-size: 16px; font-weight: 800; color: var(--text-primary); }
+  .founder-hero span { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); margin-top: 2px; }
+</style>
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <button class="iconbtn" onclick="goBack()" title="Back to BlackStrings">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="topbar-title">Settings</div>
+    <span class="version-pill">Musrot v2.0</span>
+  </header>
+
+  <main class="wrap">
+    <div class="section-label">Info &amp; Legal</div>
+    <section class="card">
+      <div class="menu-list">
+        <!-- 1. Permissions -->
+        <button class="menu-row" onclick="openSection('permissions')">
+          <div class="row-ico ico-sage">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          </div>
+          <div class="row-meta">
+            <b>Permissions</b>
+            <span>Offline storage, local network &amp; audio access</span>
+          </div>
+          <svg class="chevron" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <!-- 2. Terms & Conditions -->
+        <button class="menu-row" onclick="openSection('terms')">
+          <div class="row-ico ico-clay">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </div>
+          <div class="row-meta">
+            <b>Terms &amp; Conditions</b>
+            <span>Usage guidelines, offline caching &amp; privacy</span>
+          </div>
+          <svg class="chevron" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <!-- 3. About App -->
+        <button class="menu-row" onclick="openSection('app')">
+          <div class="row-ico ico-sky">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </div>
+          <div class="row-meta">
+            <b>About App</b>
+            <span>Blackstrings.in official </span>
+          </div>
+          <svg class="chevron" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <!-- 4. About Company -->
+        <button class="menu-row" onclick="openSection('company')">
+          <div class="row-ico ico-sky">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </div>
+          <div class="row-meta">
+            <b>About Company</b>
+            <span>Studio vision, product craft &amp; support</span>
+          </div>
+          <svg class="chevron" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <!-- 5. About Founder -->
+        <button class="menu-row" onclick="openSection('founder')">
+          <div class="row-ico ico-rose">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div class="row-meta">
+            <b>About Founder</b>
+            <span>devlovper entrepreneur &amp; 
+           </span>
+          </div>
+          <svg class="chevron" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- FULL-SCREEN SECTION DETAIL PAGE -->
+  <div class="detail-page" id="detailPage">
+    <header class="topbar">
+      <button class="iconbtn" onclick="closeSection()" title="Back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div class="topbar-title" id="detailTopTitle">Details</div>
+      <div style="width:40px"></div>
+    </header>
+
+    <div class="detail-scroll">
+      <div class="detail-inner">
+        <div class="detail-hero">
+          <div class="row-ico" id="detailIco"></div>
+          <div class="detail-hero-meta">
+            <h2 id="detailTitle">Title</h2>
+            <p id="detailSub">Subtitle</p>
+          </div>
+        </div>
+        <div id="detailBody"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+function goBack(){
+  if(window.opener && !window.opener.closed){
+    window.close();
+  } else if(window.history.length > 1){
+    window.history.back();
+  } else {
+    window.location.href = 'blackstrings.html';
+  }
+}
+
+const SECTIONS = {
+  permissions: {
+    title: 'Permissions',
+    sub: 'Browser & local capabilities used by BlackStrings',
+    icoClass: 'ico-sage',
+    ico: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`,
+    html: `
+      <div class="pop-list">
+        <div class="pop-item">
+          <div class="pop-item-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div>
+          <div class="pop-item-body"><b>IndexedDB &amp; Local Storage</b><span>Stores downloaded audio blobs, playlists, liked tracks, and preferences locally on your device.</span></div>
+          <span class="status-pill">Active</span>
+        </div>
+        <div class="pop-item">
+          <div class="pop-item-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></div>
+          <div class="pop-item-body"><b>Local Host Connections</b><span>Connects to your configured local services for search, suggestions, playlist import, and audio streaming.</span></div>
+          <span class="status-pill">Active</span>
+        </div>
+        <div class="pop-item">
+          <div class="pop-item-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></div>
+          <div class="pop-item-body"><b>Media Playback &amp; Share</b><span>Enables HTML5 audio playback, speed control, and native link sharing.</span></div>
+          <span class="status-pill">Active</span>
+        </div>
+      </div>`
+  },
+  terms: {
+    title: 'Terms & Conditions',
+    sub: 'Clear, transparent usage terms',
+    icoClass: 'ico-clay',
+    ico: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
+    html: `
+      <div class="pop-list">
+        <div class="pop-item">
+          <div class="pop-item-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></div>
+          <div class="pop-item-body"><b>Personal Use</b><span>BlackStrings is a personal client interface designed to connect with your own self-hosted media servers.</span></div>
+        </div>
+        <div class="pop-item">
+          <div class="pop-item-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+          <div class="pop-item-body"><b>Local-First Privacy</b><span>Your playlists, search history, and offline downloads stay inside your browser's local storage and IndexedDB.</span></div>
+        </div>
+        <div class="pop-item">
+          <div class="pop-item-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+          <div class="pop-item-body"><b>Third-Party Content</b><span>All streamed or matched media remains the property of its respective rights holders.</span></div>
+        </div>
+      </div>`
+  },
+  app: {
+    title: 'About App',
+    sub: 'BlackStrings Music Player',
+    icoClass: 'ico-sky',
+    ico: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+    html: `
+      <div class="pop-list">
+        <div class="pop-item">
+          <div class="pop-item-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+          <div class="pop-item-body"><b>Fast &amp; Responsive</b><span>Built for instant song switching with automatic request cancellation, live search suggestions, and smooth playback controls.</span></div>
+        </div>
+        <div class="pop-item">
+          <div class="pop-item-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
+          <div class="pop-item-body"><b>Offline-Ready Playlists</b><span>Save single tracks or entire playlists in parallel directly to IndexedDB with real-time circular progress and cancellation.</span></div>
+        </div>
+      </div>`
+  },
+  company: {
+    title: 'About Company',
+    sub: 'Blackstrings.in official ',
+    icoClass: 'ico-sky',
+    ico: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
+    html: `
+      <div class="pop-list">
+        <div class="pop-item">
+          <div class="pop-item-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+          <div class="pop-item-body"><b>Our Mission</b><span>An large wide variety of services provided our copration our mission proceed <strong>freedom</strong> everyone</span></div>
+        </div>
+        <div class="pop-item">
+          <div class="pop-item-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
+          <div class="pop-item-body"><b>Clean Architecture</b><span>Zero heavy frameworks—pure, fast web standards engineered for both mobile and desktop screens.</span></div>
+        </div>
+      </div>`
+  },
+  founder: {
+    title: 'About Founder',
+    sub: 'Entrepreneur & Lead developer ',
+    icoClass: 'ico-rose',
+    ico: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+    html: `
+      <div class="founder-hero">
+        <div class="founder-avatar">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+        <div>
+          <b>Jithin </b>
+          <span>Founder, entrepreneur &amp founder of <strong >blackstrings.in</span>
+        </div>
+      </div>
+      <div class="pop-list">
+        <div class="pop-item">
+          <div class="pop-item-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+          <div class="pop-item-body"><b>Design Philosophy</b><span>Built of a passion for clean, responsive interfaces, seamless offline listening, and fast local-first music discovery.</span></div>
+        </div>
+      </div>`
+  }
+};
+
+function openSection(key){
+  const item = SECTIONS[key];
+  if(!item) return;
+  document.getElementById('detailTopTitle').innerText = item.title;
+  const ico = document.getElementById('detailIco');
+  ico.className = 'row-ico ' + item.icoClass;
+  ico.innerHTML = item.ico;
+  document.getElementById('detailTitle').innerText = item.title;
+  document.getElementById('detailSub').innerText = item.sub;
+  document.getElementById('detailBody').innerHTML = item.html;
+  document.getElementById('detailPage').classList.add('show');
+}
+
+function closeSection(){
+  document.getElementById('detailPage').classList.remove('show');
+}
+</script>
+</body>
+</html>
