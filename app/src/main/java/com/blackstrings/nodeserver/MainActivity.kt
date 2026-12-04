@@ -25,12 +25,12 @@ class MainActivity : AppCompatActivity() {
     private val refreshRunnable = object : Runnable {
         override fun run() {
             Thread {
-                nodeHealth = fetch("http://127.0.0.1:3000/health")
+                nodeHealth = fetch("http://127.0.0.1:8000/health")
                 ytdlpHealth = fetch("http://127.0.0.1:8999/health")
                 runOnUiThread {
                     statusText.text = buildString {
                         append("=== LIVE HEALTH ===\n")
-                        append("Node (:3000): $nodeHealth\n\n")
+                        append("Node (:8000): $nodeHealth\n\n")
                         append("yt-dlp (:8999): $ytdlpHealth\n\n")
                         append("=== SERVICE LOG ===\n")
                         append(NodeService.statusLog)
