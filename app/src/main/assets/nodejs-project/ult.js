@@ -14,6 +14,10 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json());
+const WWW_DIR = process.env.WWW_DIR;
+if (WWW_DIR && fs.existsSync(WWW_DIR)) {
+  app.use("/app", express.static(WWW_DIR));
+}
 
 // ---------- Shared helpers ----------
 function run(cmd, timeout = 15000) {
