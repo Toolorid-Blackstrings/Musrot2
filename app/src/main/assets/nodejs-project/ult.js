@@ -25,7 +25,6 @@ app.get("/ota", (req, res) => {
   res.json({ status, wwwFiles });
 });
 
-
 // ---------- Shared helpers ----------
 function run(cmd, timeout = 15000) {
   return new Promise((resolve) => {
@@ -401,7 +400,7 @@ app.get("/s5/health", (req, res) => res.json({ ok: true, port: 7000 }));
 app.get("/download", async (req, res) => {
   let id = req.query.id || "";
   let title = (req.query.title || "song").replace(/[^a-zA-Z0-9 _-]/g, "").trim() || "song";
-  if (!id) return res.json({ ok: false, error: "Give ?id=" });
+  if (!id) return res.status(400).json({ ok: false, error: "Give ?id=" });
   let vid = id;
   let m = id.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
   if (m) vid = m[1];
@@ -413,22 +412,24 @@ app.get("/download", async (req, res) => {
     try {
       const outBase = path.join(DL_DIR, `${title} - ${vid}`);
       const r = await fetch(`${BRIDGE}/mp3?id=${encodeURIComponent(vid)}&out=${encodeURIComponent(outBase)}`).then(x => x.json());
-      if (!r.ok || !fs.existsSync(filePath)) return res.json({ ok: false, error: r.error || "Download failed" });
-      return res.download(filePath, fileName);
+      if (!r.ok || !r.file || !fs.existsSync(r.file)) {
+        return res.status(500).json({ ok: false, error: r.error || "Download failed" });
+      }
+      return res.download(r.file, path.basename(r.file));
     } catch (e) {
-      return res.json({ ok: false, error: e.message });
+      return res.status(500).json({ ok: false, error: e.message });
     }
   }
 
   let url = `https://www.youtube.com/watch?v=${vid}`;
   let cmd = `yt-dlp -x --audio-format mp3 --audio-quality 192K -o "${filePath}" --no-playlist "${url}"`;
   exec(cmd, { timeout: 120000 }, (err) => {
-    if (err || !fs.existsSync(filePath)) return res.json({ ok: false, error: "Download failed - Try again" });
+    if (err || !fs.existsSync(filePath)) return res.status(500).json({ ok: false, error: "Download failed - Try again" });
     res.download(filePath, fileName);
   });
 });
 app.get("/list", (req, res) => {
-  let files = fs.existsSync(DL_DIR) ? fs.readdirSync(DL_DIR).filter(f => f.endsWith(".mp3")) : [];
+  let files = fs.existsSync(DL_DIR) ? fs.readdirSync(DL_DIR).filter(f => f.endsWith(".mp3") || f.endsWith(".m4a")) : [];
   res.json({ ok: true, count: files.length, files });
 });
 
