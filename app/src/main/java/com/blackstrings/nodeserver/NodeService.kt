@@ -26,10 +26,8 @@ class NodeService : Service() {
         private var libsLoaded = false
 
         private const val YTDLP_BRIDGE_PY = """
-import glob
 import json
 import os
-import subprocess
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -83,32 +81,19 @@ class Handler(BaseHTTPRequestHandler):
                 return
             try:
                 os.makedirs(os.path.dirname(out_base), exist_ok=True)
-                tmp_tmpl = out_base + ".raw.%(ext)s"
                 opts = {
                     "quiet": True,
                     "no_warnings": True,
-                    "format": "bestaudio/best",
-                    "outtmpl": tmp_tmpl,
+                    "format": "140/bestaudio[ext=m4a]/bestaudio/best",
+                    "outtmpl": out_base + ".%(ext)s",
                 }
                 with yt_dlp.YoutubeDL(opts) as ydl:
-                    ydl.download([f"https://www.youtube.com/watch?v={vid}"])
-                matches = glob.glob(out_base + ".raw.*")
-                if not matches:
-                    self._send(500, {"ok": False, "error": "Raw audio not downloaded"})
+                    info = ydl.extract_info(f"https://www.youtube.com/watch?v={vid}", download=True)
+                    filepath = ydl.prepare_filename(info)
+                if not os.path.exists(filepath):
+                    self._send(500, {"ok": False, "error": "File not created"})
                     return
-                raw_file = matches[0]
-                mp3_file = out_base + ".mp3"
-                subprocess.run(
-                    [FFMPEG_PATH, "-y", "-i", raw_file, "-vn", "-ab", "192k", mp3_file],
-                    check=True,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                )
-                try:
-                    os.remove(raw_file)
-                except Exception:
-                    pass
-                self._send(200, {"ok": True, "file": mp3_file})
+                self._send(200, {"ok": True, "file": filepath})
             except Exception as e:
                 self._send(500, {"ok": False, "error": str(e)})
             return
