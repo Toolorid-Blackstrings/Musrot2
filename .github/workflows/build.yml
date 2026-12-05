@@ -29,6 +29,44 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Generate App Icons from www/logo.png
+        run: |
+          pip install --quiet pillow
+          python3 - << 'EOF'
+          import os
+          from PIL import Image, ImageDraw
+
+          src = "app/src/main/assets/www/logo.png"
+          if not os.path.exists(src):
+              raise FileNotFoundError(f"Missing {src}")
+
+          logo = Image.open(src).convert("RGBA")
+          densities = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+
+          for folder, size in densities.items():
+              out_dir = os.path.join("app/src/main/res", folder)
+              os.makedirs(out_dir, exist_ok=True)
+
+              bg = Image.new("RGBA", (size, size), (10, 10, 10, 255))
+              pad = int(size * 0.72)
+              resized = logo.resize((pad, pad), Image.Resampling.LANCZOS)
+              offset = ((size - pad) // 2, (size - pad) // 2)
+              bg.paste(resized, offset, resized)
+              bg.save(os.path.join(out_dir, "ic_launcher.png"))
+
+              mask = Image.new("L", (size, size), 0)
+              ImageDraw.Draw(mask).ellipse((0, 0, size, size), fill=255)
+              round_img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+              round_img.paste(bg, (0, 0), mask)
+              round_img.save(os.path.join(out_dir, "ic_launcher_round.png"))
+          EOF
+
       - name: Download nodejs-mobile (libnode.so + headers)
         run: |
           mkdir -p app/libnode
