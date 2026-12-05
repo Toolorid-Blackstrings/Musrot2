@@ -8,14 +8,23 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.support.v4.media.MediaMetadataCompat
+import android.support.v4.media.session.MediaSessionCompat
+import android.support.v4.media.session.PlaybackStateCompat
 import androidx.core.app.NotificationCompat
+import androidx.core.graphics.drawable.IconCompat
+import androidx.media.app.NotificationCompat.MediaStyle
 import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
 import java.io.File
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlin.system.exitProcess
 
 class NodeService : Service() {
@@ -24,6 +33,18 @@ class NodeService : Service() {
         @Volatile
         var isRunning = false
         private var libsLoaded = false
+
+        @Volatile
+        var instance: NodeService? = null
+
+        @Volatile
+        var mediaCommandListener: ((String) -> Unit)? = null
+
+        private const val ACTION_PLAY_PAUSE = "com.blackstrings.nodeserver.ACTION_PLAY_PAUSE"
+        private const val ACTION_NEXT = "com.blackstrings.nodeserver.ACTION_NEXT"
+        private const val ACTION_PREV = "com.blackstrings.nodeserver.ACTION_PREV"
+        private const val CHANNEL_ID = "musrot_playback_channel"
+        private const val NOTIF_ID = 1
 
         private const val YTDLP_BRIDGE_PY = """
 import json
@@ -121,11 +142,45 @@ def start_bridge(port=8999, ffmpeg_path=""):
     }
 
     private var wakeLock: PowerManager.WakeLock? = null
+    private lateinit var mediaSession: MediaSessionCompat
+
+    private var logoBitmap: Bitmap? = null
+    private var smallLogoIcon: IconCompat? = null
+    private var currentArtBitmap: Bitmap? = null
+    private var currentArtUrl: String = ""
+
+    private var currentTitle: String = "Musrot"
+    private var currentArtist: String = "Ready to play"
+    private var currentDurationMs: Long = 0L
+    private var currentPositionMs: Long = 0L
+    private var currentIsPlaying: Boolean = false
 
     private external fun setEnvVar(key: String, value: String)
     private external fun startNodeWithArguments(arguments: Array<String>): Int
 
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+        loadLogoAssets()
+        initMediaSession()
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_PLAY_PAUSE -> {
+                mediaCommandListener?.invoke(if (currentIsPlaying) "pause" else "play")
+                return START_NOT_STICKY
+            }
+            ACTION_NEXT -> {
+                mediaCommandListener?.invoke("next")
+                return START_NOT_STICKY
+            }
+            ACTION_PREV -> {
+                mediaCommandListener?.invoke("prev")
+                return START_NOT_STICKY
+            }
+        }
+
         startForegroundCompat()
         acquireWakeLock()
 
@@ -159,9 +214,6 @@ def start_bridge(port=8999, ffmpeg_path=""):
                         prefs.edit().putLong("apk_time", apkTime).apply()
                     }
 
-                    // Silent background OTA check for next launch
-                    OtaUpdater.checkAndStageInBackground(applicationContext)
-
                     try {
                         if (!Python.isStarted()) {
                             Python.start(AndroidPlatform(this))
@@ -178,6 +230,11 @@ def start_bridge(port=8999, ffmpeg_path=""):
                     setEnvVar("DATA_DIR", filesDir.absolutePath)
                     setEnvVar("WWW_DIR", wwwDir.absolutePath)
 
+                    // Run silent OTA check in parallel so it doesn't delay Node startup
+                    Thread {
+                        OtaUpdater.checkAndStageInBackground(applicationContext)
+                    }.start()
+
                     val scriptFile = File(nodeDir, "ult.js")
                     startNodeWithArguments(arrayOf("node", scriptFile.absolutePath))
                 } catch (_: Throwable) {
@@ -190,8 +247,164 @@ def start_bridge(port=8999, ffmpeg_path=""):
         return START_NOT_STICKY
     }
 
+    fun updateMediaMetadata(title: String, artist: String, artUrl: String, durationMs: Long) {
+        currentTitle = title.ifBlank { "Musrot" }
+        currentArtist = artist.ifBlank { "Musrot" }
+        if (durationMs > 0) currentDurationMs = durationMs
+
+        pushMediaSessionMetadata()
+        refreshNotification()
+
+        if (artUrl.isNotBlank() && artUrl != currentArtUrl) {
+            currentArtUrl = artUrl
+            Thread {
+                val bmp = downloadBitmap(artUrl)
+                if (bmp != null) {
+                    currentArtBitmap = bmp
+                    pushMediaSessionMetadata()
+                    refreshNotification()
+                }
+            }.start()
+        }
+    }
+
+    fun updatePlaybackState(isPlaying: Boolean, positionMs: Long, durationMs: Long = -1L) {
+        currentIsPlaying = isPlaying
+        if (positionMs >= 0) currentPositionMs = positionMs
+        if (durationMs > 0) currentDurationMs = durationMs
+
+        val state = if (isPlaying) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED
+        val actions = PlaybackStateCompat.ACTION_PLAY or
+            PlaybackStateCompat.ACTION_PAUSE or
+            PlaybackStateCompat.ACTION_PLAY_PAUSE or
+            PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
+            PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
+            PlaybackStateCompat.ACTION_SEEK_TO
+
+        mediaSession.setPlaybackState(
+            PlaybackStateCompat.Builder()
+                .setActions(actions)
+                .setState(state, currentPositionMs, if (isPlaying) 1.0f else 0.0f)
+                .build()
+        )
+        mediaSession.isActive = true
+        refreshNotification()
+    }
+
+    private fun initMediaSession() {
+        mediaSession = MediaSessionCompat(this, "MusrotMediaSession").apply {
+            setCallback(object : MediaSessionCompat.Callback() {
+                override fun onPlay() { mediaCommandListener?.invoke("play") }
+                override fun onPause() { mediaCommandListener?.invoke("pause") }
+                override fun onSkipToNext() { mediaCommandListener?.invoke("next") }
+                override fun onSkipToPrevious() { mediaCommandListener?.invoke("prev") }
+                override fun onSeekTo(pos: Long) { mediaCommandListener?.invoke("seek:$pos") }
+            })
+            isActive = true
+        }
+        pushMediaSessionMetadata()
+    }
+
+    private fun pushMediaSessionMetadata() {
+        val art = currentArtBitmap ?: logoBitmap
+        val builder = MediaMetadataCompat.Builder()
+            .putString(MediaMetadataCompat.METADATA_KEY_TITLE, currentTitle)
+            .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, currentArtist)
+            .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, currentDurationMs)
+        if (art != null) {
+            builder.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, art)
+        }
+        mediaSession.setMetadata(builder.build())
+    }
+
+    private fun loadLogoAssets() {
+        try {
+            assets.open("www/logo.png").use { stream ->
+                val bmp = BitmapFactory.decodeStream(stream)
+                if (bmp != null) {
+                    logoBitmap = bmp
+                    val scaled = Bitmap.createScaledBitmap(bmp, 64, 64, true)
+                    smallLogoIcon = IconCompat.createWithBitmap(scaled)
+                }
+            }
+        } catch (_: Throwable) {}
+    }
+
+    private fun downloadBitmap(urlStr: String): Bitmap? {
+        return try {
+            val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 4000
+                readTimeout = 4000
+            }
+            conn.inputStream.use { BitmapFactory.decodeStream(it) }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun buildMediaNotification(): Notification {
+        val openAppIntent = PendingIntent.getActivity(
+            this, 0,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val prevIntent = PendingIntent.getService(
+            this, 1,
+            Intent(this, NodeService::class.java).setAction(ACTION_PREV),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val playPauseIntent = PendingIntent.getService(
+            this, 2,
+            Intent(this, NodeService::class.java).setAction(ACTION_PLAY_PAUSE),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val nextIntent = PendingIntent.getService(
+            this, 3,
+            Intent(this, NodeService::class.java).setAction(ACTION_NEXT),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val playPauseIcon = if (currentIsPlaying) {
+            android.R.drawable.ic_media_pause
+        } else {
+            android.R.drawable.ic_media_play
+        }
+
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle(currentTitle)
+            .setContentText(currentArtist)
+            .setContentIntent(openAppIntent)
+            .setLargeIcon(currentArtBitmap ?: logoBitmap)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(currentIsPlaying)
+            .setSilent(true)
+            .addAction(android.R.drawable.ic_media_previous, "Previous", prevIntent)
+            .addAction(playPauseIcon, if (currentIsPlaying) "Pause" else "Play", playPauseIntent)
+            .addAction(android.R.drawable.ic_media_next, "Next", nextIntent)
+            .setStyle(
+                MediaStyle()
+                    .setMediaSession(mediaSession.sessionToken)
+                    .setShowActionsInCompactView(0, 1, 2)
+            )
+
+        if (smallLogoIcon != null) {
+            builder.setSmallIcon(smallLogoIcon!!)
+        } else {
+            builder.setSmallIcon(android.R.drawable.ic_media_play)
+        }
+
+        return builder.build()
+    }
+
+    private fun refreshNotification() {
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.notify(NOTIF_ID, buildMediaNotification())
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
         releaseWakeLock()
+        mediaSession.release()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
         super.onTaskRemoved(rootIntent)
@@ -199,7 +412,9 @@ def start_bridge(port=8999, ffmpeg_path=""):
     }
 
     override fun onDestroy() {
+        instance = null
         releaseWakeLock()
+        mediaSession.release()
         super.onDestroy()
     }
 
@@ -218,39 +433,28 @@ def start_bridge(port=8999, ffmpeg_path=""):
     }
 
     private fun startForegroundCompat() {
-        val channelId = "musrot_playback_channel"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
-                channelId,
-                "Musrot Background Service",
+                CHANNEL_ID,
+                "Musrot Player",
                 NotificationManager.IMPORTANCE_LOW
-            )
+            ).apply {
+                setShowBadge(false)
+            }
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
 
-        val openAppIntent = PendingIntent.getActivity(
-            this, 0,
-            Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification: Notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Musrot")
-            .setContentText("Music & server running")
-            .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentIntent(openAppIntent)
-            .setOngoing(true)
-            .build()
+        val notification = buildMediaNotification()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(
-                1,
+                NOTIF_ID,
                 notification,
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK or
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
             )
         } else {
-            startForeground(1, notification)
+            startForeground(NOTIF_ID, notification)
         }
     }
 
