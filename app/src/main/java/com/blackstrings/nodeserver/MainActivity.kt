@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -23,6 +24,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -36,9 +40,9 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        enableFullScreen()
+
         val blackBg = Color.parseColor("#0A0A0A")
-        window.statusBarColor = blackBg
-        window.navigationBarColor = blackBg
         window.decorView.setBackgroundColor(blackBg)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -118,7 +122,7 @@ class MainActivity : AppCompatActivity() {
                 } catch (_: Throwable) {}
                 scaleType = ImageView.ScaleType.FIT_CENTER
             }
-            val sizePx = (128 * resources.displayMetrics.density).toInt()
+            val sizePx = (72 * resources.displayMetrics.density).toInt()
             addView(
                 logoView,
                 FrameLayout.LayoutParams(sizePx, sizePx, Gravity.CENTER)
@@ -152,6 +156,23 @@ class MainActivity : AppCompatActivity() {
         })
 
         waitForServerAndLoad()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) enableFullScreen()
+    }
+
+    private fun enableFullScreen() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.hide(WindowInsetsCompat.Type.statusBars())
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
 
     override fun onDestroy() {
@@ -226,6 +247,27 @@ class MainActivity : AppCompatActivity() {
                 } catch(e) {}
               }
 
+              function findArtUrl(a) {
+                const m = navigator.mediaSession && navigator.mediaSession.metadata;
+                if (m && m.artwork && m.artwork.length) {
+                  const u = m.artwork[m.artwork.length - 1].src;
+                  if (u) return u;
+                }
+                const img = document.querySelector('#pArt, #miniArt, #npArt, #coverImg, .player-art img, .mini-art img, img[src*="ytimg"], img[src*="ggpht"], img[src*="googleusercontent"]');
+                if (img && img.src && !img.src.endsWith('logo.png')) return img.src;
+                const bgEl = document.querySelector('#pArt, #miniArt, .player-art, .cover');
+                if (bgEl) {
+                  const bg = getComputedStyle(bgEl).backgroundImage;
+                  const match = bg && bg.match(/url\(["']?(.*?)["']?\)/);
+                  if (match && match[1] && !match[1].endsWith('logo.png')) return match[1];
+                }
+                if (a && a.src) {
+                  const idMatch = a.src.match(/[?&]id=([A-Za-z0-9_-]{11})/);
+                  if (idMatch) return 'https://i.ytimg.com/vi/' + idMatch[1] + '/hqdefault.jpg';
+                }
+                return '';
+              }
+
               function syncFromAudio(a) {
                 if (!a) return;
                 const pos = Math.floor((a.currentTime || 0) * 1000);
@@ -233,20 +275,16 @@ class MainActivity : AppCompatActivity() {
                 window.AndroidMedia.updatePlaybackState(!a.paused, pos, dur);
 
                 const m = navigator.mediaSession && navigator.mediaSession.metadata;
+                const art = findArtUrl(a);
                 if (m && m.title) {
-                  const art = (m.artwork && m.artwork.length) ? (m.artwork[m.artwork.length - 1].src || '') : '';
                   window.AndroidMedia.updateMetadata(m.title, m.artist || '', art, dur);
                 } else {
-                  const tEl = document.querySelector('#pTitle, #miniTitle, .player-title, .song-title');
-                  const aEl = document.querySelector('#pArtist, #miniArtist, .player-artist, .song-artist');
-                  const imgEl = document.querySelector('#pArt, #miniArt, .player-art img');
-                  if (tEl && tEl.textContent.trim()) {
-                    window.AndroidMedia.updateMetadata(
-                      tEl.textContent.trim(),
-                      aEl ? aEl.textContent.trim() : 'Musrot',
-                      imgEl ? (imgEl.src || '') : '',
-                      dur
-                    );
+                  const tEl = document.querySelector('#pTitle, #miniTitle, #npTitle, .player-title, .song-title');
+                  const aEl = document.querySelector('#pArtist, #miniArtist, #npArtist, .player-artist, .song-artist');
+                  const title = (tEl && tEl.textContent.trim()) || (window.currentSong && window.currentSong.title) || '';
+                  const artist = (aEl && aEl.textContent.trim()) || (window.currentSong && window.currentSong.artist) || 'Musrot';
+                  if (title) {
+                    window.AndroidMedia.updateMetadata(title, artist, art, dur);
                   }
                 }
               }
@@ -265,14 +303,20 @@ class MainActivity : AppCompatActivity() {
               window.__musrotAction = function(name) {
                 if (typeof handlers[name] === 'function') { handlers[name](); return; }
                 const a = document.querySelector('audio');
-                if (name === 'play' && a) a.play();
-                else if (name === 'pause' && a) a.pause();
-                else if (name === 'nexttrack') {
+                if (name === 'play' && a) { a.play(); return; }
+                if (name === 'pause' && a) { a.pause(); return; }
+                if (name === 'nexttrack') {
                   if (typeof window.nextSong === 'function') window.nextSong();
-                  else document.querySelector('#nextBtn, .next-btn, [data-action="next"]')?.click();
+                  else if (typeof window.nextTrack === 'function') window.nextTrack();
+                  else if (typeof window.playNext === 'function') window.playNext();
+                  else if (typeof window.next === 'function') window.next();
+                  else document.querySelector('#nextBtn, #btnNext, .next-btn, [data-action="next"], [onclick*="next" i]')?.click();
                 } else if (name === 'previoustrack') {
                   if (typeof window.prevSong === 'function') window.prevSong();
-                  else document.querySelector('#prevBtn, .prev-btn, [data-action="prev"]')?.click();
+                  else if (typeof window.prevTrack === 'function') window.prevTrack();
+                  else if (typeof window.playPrev === 'function') window.playPrev();
+                  else if (typeof window.prev === 'function') window.prev();
+                  else document.querySelector('#prevBtn, #btnPrev, .prev-btn, [data-action="prev"], [onclick*="prev" i]')?.click();
                 }
               };
 
