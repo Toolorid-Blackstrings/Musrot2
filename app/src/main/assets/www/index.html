@@ -1181,7 +1181,7 @@
           document.getElementById('nextBtnLabel').textContent = 'Saving...';
   
           await saveProfileToIndexedDB(user);
-          window.location.href = 'player.html';
+          window.location.href = '​app/src/main/assets/www/player.html ';
             }
       }
   
@@ -1227,7 +1227,7 @@
       window.addEventListener('DOMContentLoaded', async () => {
         const existing = await getSavedProfile();
         if (existing) {
-          window.location.href = 'player.html';
+          window.location.href = '​app/src/main/assets/www/player.html';
           return;
         }
         const nameInput = document.getElementById('name');
