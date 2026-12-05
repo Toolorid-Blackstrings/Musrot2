@@ -26,8 +26,10 @@ class NodeService : Service() {
         private var libsLoaded = false
 
         private const val YTDLP_BRIDGE_PY = """
+import glob
 import json
 import os
+import subprocess
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -81,21 +83,32 @@ class Handler(BaseHTTPRequestHandler):
                 return
             try:
                 os.makedirs(os.path.dirname(out_base), exist_ok=True)
+                tmp_tmpl = out_base + ".raw.%(ext)s"
                 opts = {
                     "quiet": True,
                     "no_warnings": True,
                     "format": "bestaudio/best",
-                    "outtmpl": out_base,
-                    "ffmpeg_location": FFMPEG_PATH,
-                    "postprocessors": [{
-                        "key": "FFmpegExtractAudio",
-                        "preferredcodec": "mp3",
-                        "preferredquality": "192",
-                    }],
+                    "outtmpl": tmp_tmpl,
                 }
                 with yt_dlp.YoutubeDL(opts) as ydl:
                     ydl.download([f"https://www.youtube.com/watch?v={vid}"])
-                self._send(200, {"ok": True, "file": out_base + ".mp3"})
+                matches = glob.glob(out_base + ".raw.*")
+                if not matches:
+                    self._send(500, {"ok": False, "error": "Raw audio not downloaded"})
+                    return
+                raw_file = matches[0]
+                mp3_file = out_base + ".mp3"
+                subprocess.run(
+                    [FFMPEG_PATH, "-y", "-i", raw_file, "-vn", "-ab", "192k", mp3_file],
+                    check=True,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                try:
+                    os.remove(raw_file)
+                except Exception:
+                    pass
+                self._send(200, {"ok": True, "file": mp3_file})
             except Exception as e:
                 self._send(500, {"ok": False, "error": str(e)})
             return
