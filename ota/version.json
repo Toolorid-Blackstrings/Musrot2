@@ -3,6 +3,8 @@
   "files": {
     "www/index.html": "https://raw.githubusercontent.com/Toolorid-Blackstrings/Musrot2/main/app/src/main/assets/www/index.html",
     "www/player.html": "https://raw.githubusercontent.com/Toolorid-Blackstrings/Musrot2/main/app/src/main/assets/www/player.html",
+    "www/setting.html": "https://raw.githubusercontent.com/Toolorid-Blackstrings/Musrot2/main/app/src/main/assets/www/setting.html",
+    "www/logo.png": "https://raw.githubusercontent.com/Toolorid-Blackstrings/Musrot2/main/app/src/main/assets/www/logo.png",
     "nodejs-project/ult.js": "https://raw.githubusercontent.com/Toolorid-Blackstrings/Musrot2/main/app/src/main/assets/nodejs-project/ult.js"
   }
 }
