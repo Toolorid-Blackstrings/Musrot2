@@ -24,6 +24,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -69,6 +70,16 @@ class MainActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
+        }
+
+        // Keep top 100% full-screen (top = 0), but prevent overflowing under bottom nav bar or keyboard
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bottomInset = insets.getInsets(
+                WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.ime()
+            ).bottom
+            val sideInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(sideInsets.left, 0, sideInsets.right, bottomInset)
+            insets
         }
 
         webView = WebView(this).apply {
