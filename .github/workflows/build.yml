@@ -29,42 +29,68 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Generate App Icons from www/logo.png
+      - name: Generate Adaptive App Icons from www/logo.png
         run: |
           pip install --quiet pillow
           python3 - << 'EOF'
           import os
-          from PIL import Image, ImageDraw
+          from PIL import Image
 
           src = "app/src/main/assets/www/logo.png"
           if not os.path.exists(src):
               raise FileNotFoundError(f"Missing {src}")
 
           logo = Image.open(src).convert("RGBA")
-          densities = {
+
+          # Adaptive icon foreground densities (108dp canvas)
+          fg_densities = {
+              "mipmap-mdpi": 108,
+              "mipmap-hdpi": 162,
+              "mipmap-xhdpi": 216,
+              "mipmap-xxhdpi": 324,
+              "mipmap-xxxhdpi": 432,
+          }
+          for folder, size in fg_densities.items():
+              out_dir = os.path.join("app/src/main/res", folder)
+              os.makedirs(out_dir, exist_ok=True)
+              canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+              pad = int(size * 0.54)
+              resized = logo.resize((pad, pad), Image.Resampling.LANCZOS)
+              offset = ((size - pad) // 2, (size - pad) // 2)
+              canvas.paste(resized, offset, resized)
+              canvas.save(os.path.join(out_dir, "ic_launcher_foreground.png"))
+
+          # Legacy fallback densities (48dp base)
+          legacy_densities = {
               "mipmap-mdpi": 48,
               "mipmap-hdpi": 72,
               "mipmap-xhdpi": 96,
               "mipmap-xxhdpi": 144,
               "mipmap-xxxhdpi": 192,
           }
-
-          for folder, size in densities.items():
+          for folder, size in legacy_densities.items():
               out_dir = os.path.join("app/src/main/res", folder)
               os.makedirs(out_dir, exist_ok=True)
-
               bg = Image.new("RGBA", (size, size), (10, 10, 10, 255))
               pad = int(size * 0.72)
               resized = logo.resize((pad, pad), Image.Resampling.LANCZOS)
               offset = ((size - pad) // 2, (size - pad) // 2)
               bg.paste(resized, offset, resized)
               bg.save(os.path.join(out_dir, "ic_launcher.png"))
+              bg.save(os.path.join(out_dir, "ic_launcher_round.png"))
 
-              mask = Image.new("L", (size, size), 0)
-              ImageDraw.Draw(mask).ellipse((0, 0, size, size), fill=255)
-              round_img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-              round_img.paste(bg, (0, 0), mask)
-              round_img.save(os.path.join(out_dir, "ic_launcher_round.png"))
+          values_dir = "app/src/main/res/values"
+          os.makedirs(values_dir, exist_ok=True)
+          with open(os.path.join(values_dir, "ic_launcher_background.xml"), "w") as f:
+              f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0A0A0A</color>\n</resources>\n')
+
+          anydpi_dir = "app/src/main/res/mipmap-anydpi-v26"
+          os.makedirs(anydpi_dir, exist_ok=True)
+          adaptive_xml = '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/ic_launcher_background" />\n    <foreground android:drawable="@mipmap/ic_launcher_foreground" />\n</adaptive-icon>\n'
+          with open(os.path.join(anydpi_dir, "ic_launcher.xml"), "w") as f:
+              f.write(adaptive_xml)
+          with open(os.path.join(anydpi_dir, "ic_launcher_round.xml"), "w") as f:
+              f.write(adaptive_xml)
           EOF
 
       - name: Download nodejs-mobile (libnode.so + headers)
