@@ -8,9 +8,8 @@ import java.net.URL
 
 object OtaUpdater {
 
-    // Point this to your GitHub raw version.json
     private const val VERSION_URL =
-        "https://github.com/Toolorid-Blackstrings/Musrot2/blob/main/ota%2Fversion.json"
+        "https://raw.githubusercontent.com/Toolorid-Blackstrings/Musrot2/main/ota/version.json"
 
     private const val PREFS_NAME = "ota_prefs"
     private const val KEY_VERSION = "installed_version"
@@ -44,7 +43,6 @@ object OtaUpdater {
                     }
                 }
 
-                // Atomic swap into live folders for next launch
                 stagingDir.walkTopDown().filter { it.isFile }.forEach { stagedFile ->
                     val rel = stagedFile.relativeTo(stagingDir).path
                     val dest = File(context.filesDir, rel)
@@ -55,7 +53,6 @@ object OtaUpdater {
                 stagingDir.deleteRecursively()
                 prefs.edit().putInt(KEY_VERSION, remoteVersion).apply()
             } catch (_: Throwable) {
-                // Silent fail: never interrupt user playback
             }
         }.start()
     }
