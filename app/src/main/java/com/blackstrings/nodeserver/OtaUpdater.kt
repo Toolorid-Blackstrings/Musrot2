@@ -16,15 +16,24 @@ object OtaUpdater {
 
     fun checkAndStageInBackground(context: Context) {
         Thread {
+            val statusFile = File(context.filesDir, "ota_status.txt")
             try {
-                val jsonText = fetchText(VERSION_URL) ?: return@Thread
+                val bust = System.currentTimeMillis()
+                val jsonText = fetchText("$VERSION_URL?t=$bust")
+                if (jsonText == null) {
+                    statusFile.writeText("Failed: could not fetch version.json")
+                    return@Thread
+                }
+
                 val json = JSONObject(jsonText)
                 val remoteVersion = json.optInt("version", 0)
-
                 val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 val localVersion = prefs.getInt(KEY_VERSION, 1)
 
-                if (remoteVersion <= localVersion) return@Thread
+                if (remoteVersion <= localVersion) {
+                    statusFile.writeText("Up to date (local=$localVersion, remote=$remoteVersion)")
+                    return@Thread
+                }
 
                 val filesObj = json.optJSONObject("files") ?: return@Thread
                 val stagingDir = File(context.filesDir, "ota_staging")
@@ -37,8 +46,10 @@ object OtaUpdater {
                     val fileUrl = filesObj.getString(relPath)
                     val target = File(stagingDir, relPath)
                     target.parentFile?.mkdirs()
-                    if (!downloadFile(fileUrl, target)) {
+                    val code = downloadFile("$fileUrl?t=$bust", target)
+                    if (code != 200) {
                         stagingDir.deleteRecursively()
+                        statusFile.writeText("Failed: HTTP $code on $fileUrl")
                         return@Thread
                     }
                 }
@@ -52,13 +63,16 @@ object OtaUpdater {
 
                 stagingDir.deleteRecursively()
                 prefs.edit().putInt(KEY_VERSION, remoteVersion).apply()
-            } catch (_: Throwable) {
+                statusFile.writeText("Updated to v$remoteVersion")
+            } catch (t: Throwable) {
+                statusFile.writeText("Error: ${t.message}")
             }
         }.start()
     }
 
     private fun fetchText(urlStr: String): String? {
         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            useCaches = false
             connectTimeout = 5000
             readTimeout = 5000
         }
@@ -67,15 +81,17 @@ object OtaUpdater {
         } else null
     }
 
-    private fun downloadFile(urlStr: String, dest: File): Boolean {
+    private fun downloadFile(urlStr: String, dest: File): Int {
         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            useCaches = false
             connectTimeout = 10000
             readTimeout = 15000
         }
-        if (conn.responseCode != 200) return false
+        val code = conn.responseCode
+        if (code != 200) return code
         conn.inputStream.use { input ->
             dest.outputStream().use { output -> input.copyTo(output) }
         }
-        return true
+        return 200
     }
 }
