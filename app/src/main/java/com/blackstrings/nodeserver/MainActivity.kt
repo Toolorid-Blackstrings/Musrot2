@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -46,7 +47,21 @@ class MainActivity : AppCompatActivity() {
             settings.mediaPlaybackRequiresUserGesture = false
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             settings.allowFileAccess = true
-            webViewClient = WebViewClient()
+
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView,
+                    request: WebResourceRequest
+                ): Boolean {
+                    val url = request.url.toString()
+                    if (url.startsWith("file:///android_asset/")) {
+                        val page = url.removePrefix("file:///android_asset/")
+                        view.loadUrl("http://127.0.0.1:8000/app/$page")
+                        return true
+                    }
+                    return false
+                }
+            }
             webChromeClient = WebChromeClient()
         }
         setContentView(webView)
@@ -56,7 +71,7 @@ class MainActivity : AppCompatActivity() {
                 if (webView.canGoBack()) {
                     webView.goBack()
                 } else {
-                    moveTaskToBack(true) // Minimize without killing music
+                    moveTaskToBack(true)
                 }
             }
         })
