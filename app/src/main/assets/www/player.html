@@ -1574,7 +1574,7 @@
         <div class="cardGrid" id="homePlaylists"></div>
 
         <div class="h2">
-          <span>Recently Played</span>
+          <span>Recently Plays</span>
           <span id="recentCount" style="font-size:12px;color:var(--text-secondary);font-weight:600"></span>
         </div>
         <div class="list-card">
@@ -1587,7 +1587,7 @@
     <div class="content" id="tab-library" style="display:none">
       <div class="content-inner">
         <div class="h2">
-          <span>Your Collection</span>
+          <span>Your Collections</span>
           <button class="iconbtn plus-btn" onclick="openPlaylistMenu()" title="Create or Import Playlist">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
@@ -2186,15 +2186,19 @@ async function testServer(){
 }
 
 function openSettingsPage() {
-  window.location.href = 'setting.html';
-}
-function closeSettingsPage(){
-  document.getElementById('settingsPage').classList.remove('show');
-  if(window.location.hash === '#/settings.html'){
-    try{ history.replaceState(null, '', window.location.pathname + window.location.search); }catch(e){}
+  const frame = document.getElementById('settingsFrame');
+  if (frame && frame.getAttribute('src') === 'about:blank') {
+    frame.src = 'setting.html';
   }
+  document.getElementById('settingsPage').classList.add('show');
 }
 
+function closeSettingsPage() {
+  document.getElementById('settingsPage').classList.remove('show');
+  if (window.location.hash === '#/settings.html') {
+    try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+  }
+}
 function openPlaylistMenu(){
   document.getElementById('plStatus').innerText='';
   document.getElementById('newPlName').value = '';
