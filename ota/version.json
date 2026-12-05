@@ -1,7 +1,8 @@
 {
   "version": 3,
   "files": {
-"https://github.com/Toolorid-Blackstrings/Musrot2/blob/main/app%2Fsrc%2Fmain%2Fassets%2Fwww%2Findex.html",
-    "nodejs-project/ult.js": "https://github.com/Toolorid-Blackstrings/Musrot2/blob/main/app%2Fsrc%2Fmain%2Fassets%2Fnodejs-project%2Fult.js"
+    "www/index.html": "https://raw.githubusercontent.com/Toolorid-Blackstrings/Musrot2/main/app/src/main/assets/www/index.html",
+    "www/player.html": "https://raw.githubusercontent.com/Toolorid-Blackstrings/Musrot2/main/app/src/main/assets/www/player.html",
+    "nodejs-project/ult.js": "https://raw.githubusercontent.com/Toolorid-Blackstrings/Musrot2/main/app/src/main/assets/nodejs-project/ult.js"
   }
 }
