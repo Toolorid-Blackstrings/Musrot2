@@ -18,6 +18,13 @@ const WWW_DIR = process.env.WWW_DIR;
 if (WWW_DIR && fs.existsSync(WWW_DIR)) {
   app.use("/app", express.static(WWW_DIR));
 }
+app.get("/ota", (req, res) => {
+  const statusFile = process.env.DATA_DIR ? path.join(process.env.DATA_DIR, "ota_status.txt") : "";
+  const status = statusFile && fs.existsSync(statusFile) ? fs.readFileSync(statusFile, "utf8") : "No OTA run yet";
+  const wwwFiles = WWW_DIR && fs.existsSync(WWW_DIR) ? fs.readdirSync(WWW_DIR) : [];
+  res.json({ status, wwwFiles });
+});
+
 
 // ---------- Shared helpers ----------
 function run(cmd, timeout = 15000) {
