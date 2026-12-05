@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>BlackStrings</title>
+<title>Musrot</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -82,49 +82,31 @@
     overflow: hidden;
   }
 
-  /* TOP BAR: APP LOGO SLOT + SEARCH + SETTINGS */
+  /* TOP BAR: MUSROT BRAND + SEARCH BUTTON + SETTINGS BUTTON */
   .top {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 10px;
-    padding: 12px 14px;
+    padding: 12px 16px;
     background-color: var(--bg-app);
     border-bottom: 1px solid var(--border-light);
     z-index: 20;
     flex-shrink: 0;
   }
 
-  .app-logo-slot {
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, var(--sky-accent), var(--sage-accent));
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #FFFFFF;
-    flex-shrink: 0;
-    overflow: hidden;
-    box-shadow: 0 4px 10px -2px rgba(91, 143, 185, 0.35);
+  .brand-name {
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: -0.03em;
+    color: var(--text-primary);
     cursor: pointer;
   }
-  .app-logo-slot img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .brand-name {
-    display: none;
-    font-weight: 800;
-    font-size: 15px;
-    letter-spacing: -0.02em;
-    color: var(--text-primary);
-    margin-right: 4px;
-    flex-shrink: 0;
-  }
-  @media (min-width: 769px) {
-    .brand-name { display: inline-block; }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
   .search {
@@ -596,7 +578,6 @@
   }
   .row.loading { opacity: 0.6; }
 
-  /* Inline Circular Download Ring for Song Cards & Playlist Hero */
   .dl-ring-btn {
     width: 34px;
     height: 34px;
@@ -790,7 +771,6 @@
   .pl-dl-circle.dl-active { background-color: var(--sky-tint); border-color: var(--sky-border); color: var(--sky-accent); }
   .pl-dl-circle.dl-done { background-color: var(--sage-tint); border-color: var(--sage-border); color: var(--sage-accent); }
 
-  /* SETTINGS PAGE CARDS */
   .settings-card {
     background-color: var(--bg-app);
     border: 1px solid var(--border-light);
@@ -836,7 +816,6 @@
   }
   .settings-save-btn:hover { background-color: var(--sky-dark); }
 
-  /* SEARCH SUGGESTION BOX & HISTORY */
   .suggest-box {
     background-color: var(--bg-app);
     border: 1px solid var(--border-light);
@@ -942,7 +921,7 @@
   }
   .history-del:hover { background-color: var(--rose-tint); color: var(--rose-error); }
 
-  /* ===== CLEAN MINI PLAYER (SIMPLE CIRCULAR SVG PLAY/PAUSE) ===== */
+  /* MINI PLAYER */
   .mini-wrap {
     position: fixed;
     bottom: 66px;
@@ -1066,7 +1045,6 @@
   @keyframes spin { 100% { transform: rotate(360deg); } }
   .spin-loader { animation: spin 0.8s linear infinite; }
 
-  /* BOTTOM NAVIGATION BAR */
   .bottomNav {
     position: fixed;
     bottom: 0;
@@ -1092,7 +1070,7 @@
   }
   .bottomNav button.active { color: var(--sky-accent); font-weight: 700; }
 
-  /* ===== CLEAN, PROFESSIONAL FULL SCREEN PLAYER ===== */
+  /* FULL SCREEN EXPANDED PLAYER */
   .big {
     position: fixed;
     inset: 0;
@@ -1248,7 +1226,6 @@
   .big-secondary-row button.dl-done { background-color: var(--sage-tint); color: var(--sage-accent); }
   .big-secondary-row button.dl-active { background-color: var(--sky-tint); color: var(--sky-accent); }
 
-  /* Spotify-style Circular Download SVG Ring */
   .dl-ring-svg {
     position: absolute;
     inset: -1px;
@@ -1335,7 +1312,6 @@
     justify-content: center;
   }
 
-  /* Segmented Tab inside + Playlist Modal */
   .seg-tabs {
     display: flex;
     background-color: var(--bg-mist);
@@ -1491,24 +1467,20 @@
 </head>
 <body>
 <div class="app-shell">
-  <!-- TOP BAR: APP LOGO SLOT + SEARCH + SETTINGS -->
+  <!-- TOP BAR: MUSROT + SEARCH BUTTON + SETTINGS BUTTON -->
   <div class="top">
-    <div class="app-logo-slot" id="appLogoSlot" onclick="closeAllOverlays();showTab('home')" title="BlackStrings">
-      <!-- Replace this SVG with <img src="logo.png" alt="Logo"> if using a custom image -->
- <img src="logo.png" alt="Logo">
-    </div>
-    <span class="brand-name">BlackStrings</span>
+    <span class="brand-name" onclick="closeAllOverlays();showTab('home')">Musrot</span>
+    <input id="q" type="hidden">
 
-    <div class="search" onclick="openSearchPage()">
-      <input id="q" type="search" placeholder="Search songs, artists..." onfocus="openSearchPage()" onkeydown="if(event.key==='Enter'){event.preventDefault();doSearch();}">
-      <button type="button" onclick="event.stopPropagation();doSearch()" title="Search">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <div class="top-actions">
+      <button class="iconbtn" title="Search" onclick="openSearchPage()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+
+      <button class="iconbtn" title="Settings" onclick="openSettingsPage()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
     </div>
-
-    <button class="iconbtn" title="Settings" onclick="openSettingsPage()">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-    </button>
   </div>
 
   <!-- MAIN BODY -->
@@ -1732,40 +1704,12 @@
     </div>
   </div>
 
-  <!-- FULL SCREEN SETTINGS.HTML PAGE -->
+  <!-- FULL SCREEN SETTINGS.HTML PAGE (IFRAME SO AUDIO KEEPS PLAYING) -->
   <div class="overlay-page" id="settingsPage">
-    <div class="pl-topbar">
-      <button class="iconbtn" onclick="closeSettingsPage()" title="Back">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-      </button>
-      <div class="pl-topbar-title">Settings</div>
-      <div style="width:40px"></div>
-    </div>
-
-    <div class="pl-scroll">
-      <div class="pl-scroll-inner">
-        <div class="settings-card">
-          <h3>Server Connections</h3>
-          <label>Music Server (:3000)</label>
-          <input id="serverIp2" value="http://127.0.0.1:3000">
-          <label>Spotify Server (:4000)</label>
-          <input id="spotifyIp" value="http://127.0.0.1:4000">
-          <label>YouTube Match Server (:5001)</label>
-          <input id="ytIp" value="http://127.0.0.1:5001">
-          <label>Search Suggestions (:4002)</label>
-          <input id="suggestIp" value="http://127.0.0.1:4002">
-          <button class="settings-save-btn" onclick="saveServer2()">Save & Connect</button>
-        </div>
-
-        <div class="settings-card">
-          <h3>Live Server Status</h3>
-          <div id="settingsStatusCard" class="status-card" style="margin-top:0">Checking...</div>
-        </div>
-      </div>
-    </div>
+    <iframe id="settingsFrame" src="about:blank" style="width:100%;height:100%;border:none;background:#F1F5F9"></iframe>
   </div>
 
-  <!-- CLEAN MINI PLAYER (SIMPLE CIRCULAR SVG PLAY/PAUSE) -->
+  <!-- MINI PLAYER -->
   <div class="mini-wrap">
     <div class="mini" id="miniPlayer">
       <div class="mini-top">
@@ -1944,7 +1888,7 @@
           <div id="importPlPane" style="display:none">
             <div style="background:var(--sky-tint);border:1px solid var(--sky-border);border-radius:14px;padding:12px 14px;margin-bottom:14px;color:var(--text-secondary);font-size:12.5px;line-height:1.55">
               <strong style="color:var(--sky-dark);display:block;margin-bottom:4px">How Spotify Import Works</strong>
-              Paste any public Spotify playlist URL below. Musrot fetches the tracklist  automatically.
+              Paste any public Spotify playlist URL below. Musrot fetches the tracklist automatically.
             </div>
             <label>Spotify Playlist URL</label>
             <input id="plLink" placeholder="https://open.spotify.com/playlist/..." value="Stored privately on your">
@@ -1976,7 +1920,6 @@
 // ===== BLACKSTRINGS - ULTIMATE (1 server, port 8000) =====
 const BASE = 'http://127.0.0.1:8000';
 
-// Migrate old saved values - delete them once, otherwise old ports keep coming back
 for (const k of ['bs_server', 'bs_spotify', 'bs_yt', 'bs_suggest']) {
   const v = localStorage.getItem(k);
   if (v && (v.includes(':3000') || v.includes(':4000') || v.includes(':4002') || v.includes(':5001') || v.includes(':7000'))) {
@@ -1989,10 +1932,10 @@ let SPOTIFY_SERVER = localStorage.getItem('bs_spotify') || BASE + '/s2';
 let YT_SERVER = localStorage.getItem('bs_yt') || BASE;
 let SUGGEST_SERVER = localStorage.getItem('bs_suggest') || BASE;
 
-document.getElementById('serverIp').value = SERVER; document.getElementById('serverIp2').value = SERVER;
-document.getElementById('spotifyIpSide').value = SPOTIFY_SERVER; document.getElementById('spotifyIp').value = SPOTIFY_SERVER;
-document.getElementById('ytIpSide').value = YT_SERVER; document.getElementById('ytIp').value = YT_SERVER;
-document.getElementById('suggestIpSide').value = SUGGEST_SERVER; document.getElementById('suggestIp').value = SUGGEST_SERVER;
+document.getElementById('serverIp').value = SERVER;
+document.getElementById('spotifyIpSide').value = SPOTIFY_SERVER;
+document.getElementById('ytIpSide').value = YT_SERVER;
+document.getElementById('suggestIpSide').value = SUGGEST_SERVER;
 
 const ICON_PLAY_SM = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px"><path d="M6.5 4.2a1 1 0 0 1 1.52-.85l11.5 7.8a1 1 0 0 1 0 1.7l-11.5 7.8A1 1 0 0 1 6.5 19.8V4.2z"/></svg>`;
 const ICON_PAUSE_SM = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.4"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4"/></svg>`;
@@ -2153,25 +2096,6 @@ function saveServer(){
   localStorage.setItem('bs_spotify', SPOTIFY_SERVER);
   localStorage.setItem('bs_yt', YT_SERVER);
   localStorage.setItem('bs_suggest', SUGGEST_SERVER);
-  document.getElementById('serverIp2').value = SERVER;
-  document.getElementById('spotifyIp').value = SPOTIFY_SERVER;
-  document.getElementById('ytIp').value = YT_SERVER;
-  document.getElementById('suggestIp').value = SUGGEST_SERVER;
-  testServer();
-}
-function saveServer2(){
-  SERVER = document.getElementById('serverIp2').value.trim().replace(/\/$/,'');
-  SPOTIFY_SERVER = document.getElementById('spotifyIp').value.trim().replace(/\/$/,'');
-  YT_SERVER = document.getElementById('ytIp').value.trim().replace(/\/$/,'');
-  SUGGEST_SERVER = document.getElementById('suggestIp').value.trim().replace(/\/$/,'');
-  localStorage.setItem('bs_server', SERVER);
-  localStorage.setItem('bs_spotify', SPOTIFY_SERVER);
-  localStorage.setItem('bs_yt', YT_SERVER);
-  localStorage.setItem('bs_suggest', SUGGEST_SERVER);
-  document.getElementById('serverIp').value = SERVER;
-  document.getElementById('spotifyIpSide').value = SPOTIFY_SERVER;
-  document.getElementById('ytIpSide').value = YT_SERVER;
-  document.getElementById('suggestIpSide').value = SUGGEST_SERVER;
   testServer();
 }
 async function testServer(){
@@ -2182,7 +2106,6 @@ async function testServer(){
   let dot = ok => `<span class="serverDot ${ok?'on':'off'}"></span>`;
   let html = `${dot(mOk)}3000 ${mOk?'Online':'Offline'}<br>${dot(sOk)}4000 ${sOk?'Online':'Offline'}<br>${dot(yOk)}5001 ${yOk?'Online':'Offline'}`;
   document.getElementById('serverStatus').innerHTML = html;
-  document.getElementById('settingsStatusCard').innerHTML = html;
 }
 
 function openSettingsPage() {
@@ -2199,6 +2122,7 @@ function closeSettingsPage() {
     try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
   }
 }
+
 function openPlaylistMenu(){
   document.getElementById('plStatus').innerText='';
   document.getElementById('newPlName').value = '';
@@ -2494,7 +2418,7 @@ function togglePlay(){
   }
 }
 
-// ===== LIKE, SINGLE-SONG DOWNLOAD (WITH CARD + DOWNLOADS SECTION PROGRESS), PLAYLIST DOWNLOAD =====
+// ===== LIKE, SINGLE-SONG DOWNLOAD, PLAYLIST DOWNLOAD =====
 function isSongLiked(vid){ return !!(vid && likedSongs.some(s => s.videoId === vid)); }
 function isSongDownloaded(vid){ return !!(vid && downloadedSongs.some(s => s.videoId === vid && !s.downloading)); }
 
